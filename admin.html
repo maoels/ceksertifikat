@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin — Portal Sertifikat Webinar</title>
+  <link rel="icon" type="image/png" href="https://i.ibb.co/8ghWGdMy/LOGOico.png" />
+
+  <!-- Google Fonts: Plus Jakarta Sans & Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            heading: ['Poppins', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="./css/style.css" />
+
+  <!-- SheetJS (xlsx v0.18.5) untuk Export Template & Import Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+</head>
+<body class="py-0 md:py-6 lg:py-8 px-0 md:px-5 lg:px-8">
+
+  <!-- Ambient Outer Gradient Shapes -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="ambient-orb ambient-orb-1"></div>
+    <div class="ambient-orb ambient-orb-2"></div>
+    <div class="ambient-orb ambient-orb-3"></div>
+    <div class="ambient-ring ambient-ring-1"></div>
+    <div class="ambient-ring ambient-ring-2"></div>
+    <span class="ambient-plus text-2xl" style="top: 10%; right: 5%;">+</span>
+    <span class="ambient-plus text-xl" style="bottom: 20%; left: 4%;">+</span>
+    <span class="ambient-dot" style="top: 25%; left: 6%;"></span>
+    <span class="ambient-dot" style="bottom: 12%; right: 10%;"></span>
+  </div>
+
+  <!-- Loading Awal Pemeriksaan Sesi -->
+  <div id="auth-checking-view" class="relative z-10 min-h-screen md:min-h-[82vh] flex items-center justify-center p-6">
+    <div class="glass-login-card rounded-[28px] px-8 py-7 text-center max-w-xs w-full">
+      <div class="w-12 h-12 rounded-full border-4 border-indigo-100 border-t-indigo-600 animate-spin mx-auto mb-4"></div>
+      <p class="font-heading font-bold text-[#1E1B4B]">Memeriksa Sesi Admin...</p>
+      <p class="text-xs text-slate-500 mt-1">Mohon tunggu sebentar</p>
+    </div>
+  </div>
+
+  <!-- ======================= LOGIN VIEW ======================= -->
+  <section id="login-view" class="hidden relative z-10 min-h-screen md:min-h-[84vh] flex items-center justify-center p-4 sm:p-6">
+    <div class="glass-login-card rounded-[28px] max-w-md w-full p-6 sm:p-8 relative">
+      <!-- Floating Pink Badge -->
+      <div class="floating-pink-badge hidden sm:flex absolute -top-4 -right-4 w-11 h-11 rounded-full items-center justify-center text-white" aria-hidden="true">
+        <i data-lucide="shield-check" class="w-5 h-5"></i>
+      </div>
+
+      <!-- Brand Logos -->
+      <div class="flex items-center justify-between gap-3 mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-white p-1.5 shadow-md border border-slate-100 flex items-center justify-center">
+            <img id="login-logo-main" src="https://i.ibb.co/8ghWGdMy/LOGOico.png" alt="Logo Portal" class="w-full h-full object-contain" />
+          </div>
+          <div class="leading-tight">
+            <h1 class="font-heading font-extrabold text-lg text-[#1E1B4B]">Admin Portal</h1>
+            <p class="text-xs text-slate-500 font-medium">Sertifikat Webinar BKPSDM</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-full px-3 py-1 shadow-sm border border-slate-100">
+          <img id="login-logo-berakhlak" src="https://i.ibb.co/s9VkPbyT/Logo-Ber-AKHLAK-2.png" alt="Logo BerAKHLAK" class="h-6 w-auto object-contain" />
+        </div>
+      </div>
+
+      <!-- Warning konfigurasi Supabase -->
+      <div id="login-config-warning" class="hidden mb-4 rounded-2xl bg-amber-50 border border-amber-300 px-3.5 py-3 text-xs text-amber-900 flex items-start gap-2.5">
+        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+        <div>
+          <p class="font-bold">Supabase belum dikonfigurasi</p>
+          <p class="mt-0.5">Isi <code class="bg-amber-100 px-1 rounded">SUPABASE_URL</code> dan <code class="bg-amber-100 px-1 rounded">SUPABASE_ANON_KEY</code> pada <code class="bg-amber-100 px-1 rounded">js/config.js</code>.</p>
+        </div>
+      </div>
+
+      <!-- Alasan Auto-Logout Idle -->
+      <div id="logout-reason-banner" class="hidden mb-4 rounded-2xl bg-pink-50 border border-pink-200 px-3.5 py-3 text-xs text-[#BE185D] flex items-start gap-2.5 font-medium">
+        <i data-lucide="clock-alert" class="w-4 h-4 text-pink-600 shrink-0 mt-0.5"></i>
+        <span id="logout-reason-text"></span>
+      </div>
+
+      <!-- Pesan Error Login -->
+      <div id="login-error-box" class="hidden mb-4 rounded-2xl bg-red-50 border border-red-200 px-3.5 py-3 text-xs text-red-700 flex items-start gap-2.5 font-semibold" role="alert">
+        <i data-lucide="alert-circle" class="w-4 h-4 text-red-600 shrink-0 mt-0.5"></i>
+        <span id="login-error-text"></span>
+      </div>
+
+      <form id="login-form" novalidate class="space-y-4">
+        <div>
+          <label for="login-email" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Email Administrator</label>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-indigo-500">
+              <i data-lucide="mail" class="w-4 h-4"></i>
+            </span>
+            <input
+              id="login-email"
+              type="email"
+              autocomplete="username"
+              required
+              placeholder="admin@instansi.go.id"
+              class="input-modern pl-10"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Password</label>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-indigo-500">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </span>
+            <input
+              id="login-password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="Masukkan password admin"
+              class="input-modern pl-10 pr-11"
+            />
+            <button
+              type="button"
+              id="toggle-password-btn"
+              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-indigo-600 transition"
+              aria-label="Tampilkan atau sembunyikan password"
+            >
+              <i id="toggle-password-icon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          id="login-submit-btn"
+          class="btn-primary-indigo w-full rounded-full py-3 px-6 text-sm font-bold inline-flex items-center justify-center gap-2 min-h-[46px]"
+        >
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span id="login-submit-label">Masuk ke Panel Admin</span>
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-500">
+        <a href="./index.html" class="inline-flex items-center gap-1.5 font-semibold text-indigo-600 hover:text-indigo-800 transition">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Halaman Publik</span>
+        </a>
+        <span class="inline-flex items-center gap-1 text-slate-400">
+          <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+          Supabase Auth
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= DASHBOARD VIEW ======================= -->
+  <div id="dashboard-view" class="hidden app-shell">
+
+    <!-- Compact Hero Header -->
+    <header class="hero-surface text-white">
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 px-5 sm:px-8 py-5 sm:py-6">
+        <!-- Brand + Active Admin -->
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-white p-1.5 shadow-lg flex items-center justify-center shrink-0">
+            <img id="dash-logo-main" src="https://i.ibb.co/8ghWGdMy/LOGOico.png" alt="Logo Portal" class="w-full h-full object-contain" />
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-heading font-extrabold text-lg sm:text-xl leading-tight truncate">Dashboard Admin Sertifikat</h1>
+            <div class="flex flex-wrap items-center gap-2 mt-1">
+              <span id="admin-email-badge" class="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-2.5 py-0.5 text-[11.5px] font-medium text-sky-100 max-w-[260px] truncate">
+                <i data-lucide="user-check" class="w-3.5 h-3.5 shrink-0"></i>
+                <span id="admin-email-text" class="truncate">-</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timer, BerAKHLAK, Portal Link, Logout -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="bg-white rounded-full px-3 py-1 shadow-md hidden sm:flex items-center">
+            <img id="dash-logo-berakhlak" src="https://i.ibb.co/s9VkPbyT/Logo-Ber-AKHLAK-2.png" alt="Logo BerAKHLAK" class="h-5 w-auto object-contain" />
+          </div>
+
+          <div
+            id="idle-timer-pill"
+            class="inline-flex items-center gap-1.5 rounded-full bg-white/95 text-[#1E1B4B] border border-white px-3.5 py-1.5 text-xs font-bold tabular-nums shadow-md"
+            title="Sesi otomatis logout jika tidak ada aktivitas selama 10 menit"
+          >
+            <i data-lucide="timer" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span class="hidden sm:inline text-slate-500 font-semibold">Idle:</span>
+            <span id="idle-countdown">10:00</span>
+          </div>
+
+          <a
+            href="./index.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 px-3.5 py-1.5 text-xs font-semibold text-white transition"
+          >
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Lihat Portal</span>
+          </a>
+
+          <button
+            type="button"
+            id="logout-btn"
+            class="inline-flex items-center gap-1.5 rounded-full bg-rose-500 hover:bg-rose-600 border border-rose-400/50 px-4 py-1.5 text-xs font-bold text-white shadow-md transition"
+          >
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Logout</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Wave Divider -->
+      <div class="wave-divider" style="height: 36px;" aria-hidden="true">
+        <svg viewBox="0 0 1440 80" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0,30 C280,82 540,4 820,40 C1100,76 1280,12 1440,36 L1440,80 L0,80 Z" fill="#FFFFFF" />
+        </svg>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Body -->
+    <main class="bg-white px-5 sm:px-8 pb-10 pt-3">
+
+      <!-- 3 Pastel Statistic Cards -->
+      <section aria-label="Ringkasan statistik sertifikat" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-7">
+        <div class="pastel-card pastel-indigo p-5 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl icon-tile-indigo text-white flex items-center justify-center shrink-0">
+            <i data-lucide="database" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wide text-indigo-700/80">Total Data Sertifikat</p>
+            <p id="stat-total" class="font-heading font-extrabold text-2xl sm:text-3xl text-[#1E1B4B] tabular-nums leading-tight mt-0.5">-</p>
+          </div>
+        </div>
+
+        <div class="pastel-card pastel-emerald p-5 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl icon-tile-emerald text-white flex items-center justify-center shrink-0">
+            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wide text-emerald-700/85">Sudah Ada Link</p>
+            <p id="stat-available" class="font-heading font-extrabold text-2xl sm:text-3xl text-emerald-950 tabular-nums leading-tight mt-0.5">-</p>
+          </div>
+        </div>
+
+        <div class="pastel-card pastel-pink p-5 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl icon-tile-pink text-white flex items-center justify-center shrink-0">
+            <i data-lucide="clock" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wide text-pink-700/85">Diproses BKPSDM</p>
+            <p id="stat-pending" class="font-heading font-extrabold text-2xl sm:text-3xl text-pink-950 tabular-nums leading-tight mt-0.5">-</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab Navigasi Dashboard -->
+      <nav class="flex flex-wrap items-center gap-2.5 mb-6 pb-4 border-b border-slate-100" aria-label="Menu panel admin">
+        <button type="button" id="admin-tab-data" class="admin-tab-btn active" data-panel="data">
+          <i data-lucide="table-2" class="w-4 h-4"></i>
+          <span>Data Sertifikat</span>
+        </button>
+        <button type="button" id="admin-tab-import" class="admin-tab-btn" data-panel="import">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>Import Excel</span>
+        </button>
+      </nav>
+
+      <!-- ==================== TAB 1: DATA SERTIFIKAT ==================== -->
+      <section id="panel-data" class="space-y-4">
+        <!-- Toolbar Pencarian, Filter, Page Size, Tambah -->
+        <div class="flex flex-col xl:flex-row xl:items-center gap-3 justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+            <!-- Global Search Server-Side -->
+            <div class="relative flex-1 max-w-md">
+              <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </span>
+              <input
+                id="crud-search-input"
+                type="text"
+                placeholder="Cari ID, tanggal (08/12/2026), webinar, nama, NIP, link..."
+                class="input-modern pl-10 pr-9 py-2.5 text-sm"
+              />
+              <button
+                type="button"
+                id="crud-search-clear"
+                class="hidden absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600"
+                aria-label="Hapus pencarian"
+              >
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Filter Status -->
+            <select id="crud-status-filter" class="input-modern py-2.5 text-sm sm:w-52 font-medium" aria-label="Filter status sertifikat">
+              <option value="all">Semua Status</option>
+              <option value="available">Sudah Ada Link</option>
+              <option value="pending">Diproses BKPSDM (Kosong)</option>
+            </select>
+
+            <!-- Page Size -->
+            <select id="crud-page-size" class="input-modern py-2.5 text-sm sm:w-36 font-medium tabular-nums" aria-label="Jumlah data per halaman">
+              <option value="10">10 / hal</option>
+              <option value="20" selected>20 / hal</option>
+              <option value="50">50 / hal</option>
+              <option value="100">100 / hal</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              id="crud-refresh-btn"
+              class="btn-outline-indigo inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold min-h-[42px]"
+              title="Muat ulang data & statistik"
+            >
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">Muat Ulang</span>
+            </button>
+            <button
+              type="button"
+              id="crud-add-btn"
+              class="btn-primary-indigo inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold min-h-[42px]"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Data</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Wrapper Tabel Zebra Responsif -->
+        <div class="table-scroll-wrapper shadow-sm">
+          <table class="zebra-table">
+            <thead>
+              <tr>
+                <th class="w-16">ID</th>
+                <th class="w-40">Timestamp (WIB)</th>
+                <th class="w-28">Tgl Webinar</th>
+                <th class="min-w-[210px]">Nama Webinar</th>
+                <th class="min-w-[160px]">Nama Peserta</th>
+                <th class="w-44">NIP</th>
+                <th class="w-48">Link / Status</th>
+                <th class="w-44">Audit (Updated By)</th>
+                <th class="w-24 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="crud-table-body">
+              <tr>
+                <td colspan="9" class="text-center py-10 text-slate-400">Memuat data sertifikat...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Server-Side Pagination Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+          <p id="crud-pagination-info" class="text-xs sm:text-sm text-slate-500 font-medium tabular-nums">
+            Menampilkan 0 dari 0 data
+          </p>
+          <div id="crud-pagination-controls" class="flex flex-wrap items-center gap-1.5" role="navigation" aria-label="Navigasi halaman"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: IMPORT EXCEL ==================== -->
+      <section id="panel-import" class="hidden space-y-6">
+        <!-- Header & Template Download -->
+        <div class="pastel-card pastel-blue p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="space-y-1 max-w-2xl">
+            <h2 class="font-heading font-bold text-lg text-[#1E1B4B] flex items-center gap-2">
+              <i data-lucide="upload-cloud" class="w-5 h-5 text-blue-600"></i>
+              <span>Import Data Excel (Masuk Langsung)</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Mendukung <strong>.xlsx</strong>, <strong>.xls</strong>, dan <strong>.csv</strong> (pemisah koma atau titik koma <code class="bg-white/80 px-1 rounded">;</code>). Seluruh baris langsung dimasukkan apa adanya ke database tanpa pengecekan data ganda, pembaruan link otomatis, atau validasi ketat.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="import-download-template-btn"
+            class="btn-cta-cyan inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold shrink-0 min-h-[44px]"
+          >
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Download Template Excel</span>
+          </button>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div id="import-dropzone" class="excel-dropzone p-8 sm:p-10 text-center" tabindex="0" role="button" aria-label="Pilih atau seret file Excel atau CSV">
+          <input id="import-file-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          <div class="w-16 h-16 rounded-2xl icon-tile-indigo text-white flex items-center justify-center mx-auto mb-4">
+            <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
+          </div>
+          <p class="font-heading font-bold text-base sm:text-lg text-[#1E1B4B]">
+            Seret &amp; lepas file Excel/CSV di sini
+          </p>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            atau <span class="font-bold text-indigo-600 underline underline-offset-2">klik untuk memilih file</span> dari komputer (.xlsx, .xls, .csv)
+          </p>
+          <p id="import-selected-file" class="hidden mt-3 inline-flex items-center gap-1.5 rounded-full bg-white border border-indigo-200 px-3.5 py-1 text-xs font-semibold text-indigo-700 shadow-sm"></p>
+        </div>
+
+        <!-- Loading Baca File -->
+        <div id="import-analyzing-box" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 px-5 py-4 text-indigo-900 flex items-center gap-3 text-sm font-medium">
+          <span class="inline-block w-5 h-5 rounded-full border-2 border-indigo-300 border-t-indigo-600 animate-spin shrink-0"></span>
+          <span id="import-analyzing-text">Membaca isi file...</span>
+        </div>
+
+        <!-- Area Pratinjau & Import Langsung -->
+        <div id="import-preview-section" class="hidden space-y-5">
+          <!-- Ringkasan & Tombol Aksi Import -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-2xl icon-tile-indigo text-white flex items-center justify-center shrink-0">
+                <i data-lucide="rows-3" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wide text-indigo-700">Total Baris Siap Import</p>
+                <p class="text-sm text-slate-600 mt-0.5">
+                  <strong id="imp-total-rows" class="font-heading font-extrabold text-xl text-[#1E1B4B] tabular-nums mr-1">0</strong>
+                  baris akan dimasukkan langsung apa adanya tanpa pengecekan duplikat.
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                id="import-reset-btn"
+                class="btn-outline-indigo rounded-full px-4 py-2 text-sm font-semibold min-h-[42px]"
+              >
+                Batal / Reset
+              </button>
+              <button
+                type="button"
+                id="import-commit-btn"
+                class="btn-primary-indigo inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold min-h-[42px]"
+              >
+                <i data-lucide="database-zap" class="w-4 h-4"></i>
+                <span id="import-commit-label">Import Sekarang</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar Batch Import -->
+          <div id="import-progress-box" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs sm:text-sm font-semibold text-indigo-900">
+              <span id="import-progress-text">Memulai proses import...</span>
+              <span id="import-progress-percent" class="tabular-nums">0%</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-indigo-100 overflow-hidden">
+              <div id="import-progress-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 transition-all duration-200" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Laporan Akhir Import -->
+          <div id="import-report-box" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 space-y-3">
+            <div class="flex items-center gap-2.5 text-emerald-900">
+              <i data-lucide="check-check" class="w-5 h-5 text-emerald-600"></i>
+              <h3 class="font-heading font-bold text-base">Laporan Akhir Import</h3>
+            </div>
+            <div id="import-report-summary" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+            <div id="import-report-errors" class="hidden rounded-xl bg-white border border-red-200 p-3 text-xs text-red-700 max-h-48 overflow-y-auto space-y-1"></div>
+          </div>
+
+          <!-- Tabel Pratinjau Baris Sederhana -->
+          <div class="table-scroll-wrapper shadow-sm">
+            <table class="zebra-table">
+              <thead>
+                <tr>
+                  <th class="w-16">Baris</th>
+                  <th class="w-40">Timestamp</th>
+                  <th class="w-28">Tgl Webinar</th>
+                  <th class="min-w-[200px]">Nama Webinar</th>
+                  <th class="min-w-[160px]">Nama</th>
+                  <th class="w-44">NIP</th>
+                  <th class="min-w-[180px]">Link Sertifikat</th>
+                </tr>
+              </thead>
+              <tbody id="import-preview-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+            <span id="import-preview-info" class="tabular-nums"></span>
+            <div id="import-preview-pager" class="flex items-center gap-1.5"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ======================= MODAL TAMBAH / EDIT DATA ======================= -->
+  <div id="crud-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="crud-modal-title">
+    <div class="modal-panel max-w-2xl p-6 sm:p-7">
+      <div class="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+        <div>
+          <h2 id="crud-modal-title" class="font-heading font-bold text-xl text-[#1E1B4B]">Tambah Data Sertifikat</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Kolom bertanda <span class="text-red-500 font-bold">*</span> wajib diisi.</p>
+        </div>
+        <button type="button" id="crud-modal-close" class="p-2 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition" aria-label="Tutup modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="crud-modal-error" class="hidden mb-4 rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-xs sm:text-sm text-red-700 font-semibold flex items-start gap-2.5" role="alert">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+        <span id="crud-modal-error-text"></span>
+      </div>
+
+      <form id="crud-form" novalidate class="space-y-4">
+        <input type="hidden" id="crud-field-id" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Timestamp Opsional -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="crud-field-timestamp" class="text-xs font-bold uppercase tracking-wide text-slate-600">
+                Timestamp (Opsional)
+              </label>
+              <button
+                type="button"
+                id="crud-fill-now-btn"
+                class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1"
+              >
+                <i data-lucide="clock" class="w-3 h-3"></i>
+                Isi Waktu Sekarang
+              </button>
+            </div>
+            <input
+              id="crud-field-timestamp"
+              type="text"
+              placeholder="08/12/2026  09.08.56"
+              class="input-modern text-sm tabular-nums"
+            />
+            <p class="text-[11px] text-slate-400 mt-1">Format WIB: DD/MM/YYYY  HH.MM.SS</p>
+          </div>
+
+          <!-- Tanggal Webinar Wajib -->
+          <div>
+            <label for="crud-field-tanggal" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">
+              Tanggal Webinar <span class="text-red-500">*</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <input
+                id="crud-field-tanggal"
+                type="text"
+                required
+                placeholder="08/12/2026"
+                class="input-modern text-sm tabular-nums"
+              />
+              <input
+                id="crud-field-tanggal-picker"
+                type="date"
+                class="input-modern w-12 px-2 py-2.5 shrink-0 cursor-pointer"
+                title="Pilih tanggal lewat kalender"
+                aria-label="Pilih tanggal webinar melalui kalender"
+              />
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Format Indonesia: DD/MM/YYYY</p>
+          </div>
+        </div>
+
+        <!-- Nama Webinar -->
+        <div>
+          <label for="crud-field-webinar" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">
+            Nama Webinar <span class="text-red-500">*</span>
+          </label>
+          <textarea
+            id="crud-field-webinar"
+            rows="2"
+            required
+            placeholder="Contoh: Webinar Nasional Peningkatan Kompetensi Digital ASN Tahun 2026"
+            class="input-modern text-sm resize-y"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Nama Peserta -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="crud-field-nama" class="text-xs font-bold uppercase tracking-wide text-slate-600">
+                Nama Peserta <span class="text-red-500">*</span>
+              </label>
+              <span id="crud-nama-counter" class="text-[11px] text-slate-400 tabular-nums">0/100</span>
+            </div>
+            <input
+              id="crud-field-nama"
+              type="text"
+              maxlength="100"
+              required
+              placeholder="Nama lengkap peserta"
+              class="input-modern text-sm"
+            />
+          </div>
+
+          <!-- NIP -->
+          <div>
+            <label for="crud-field-nip" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">
+              NIP (Opsional, hanya angka)
+            </label>
+            <input
+              id="crud-field-nip"
+              type="text"
+              inputmode="numeric"
+              maxlength="30"
+              placeholder="Contoh: 198501012010011001"
+              class="input-modern text-sm tabular-nums"
+            />
+            <p class="text-[11px] text-slate-400 mt-1">Kosongkan bila peserta non-ASN.</p>
+          </div>
+        </div>
+
+        <!-- Link Sertifikat -->
+        <div>
+          <label for="crud-field-link" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">
+            Link Sertifikat (Opsional)
+          </label>
+          <input
+            id="crud-field-link"
+            type="text"
+            placeholder="https://drive.google.com/file/d/.../view"
+            class="input-modern text-sm"
+          />
+          <p id="crud-link-hint" class="text-[11px] text-slate-400 mt-1">
+            Kosong atau <code class="bg-slate-100 px-1 rounded">-</code> akan menampilkan status <strong>Diproses BKPSDM</strong>.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+          <button type="button" id="crud-modal-cancel" class="btn-outline-indigo rounded-full px-5 py-2.5 text-sm font-semibold">
+            Batal
+          </button>
+          <button type="submit" id="crud-save-btn" class="btn-primary-indigo inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span id="crud-save-label">Simpan Data</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================= MODAL HAPUS KONFIRMASI GANDA ======================= -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-panel max-w-lg p-6 sm:p-7">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+            <i data-lucide="trash-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 id="delete-modal-title" class="font-heading font-bold text-lg text-[#1E1B4B]">Hapus Data Permanen</h2>
+            <p class="text-xs text-slate-500">Tindakan ini tidak dapat dibatalkan.</p>
+          </div>
+        </div>
+        <button type="button" id="delete-modal-close" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Tutup modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <dl id="delete-summary" class="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-xs sm:text-sm space-y-2 mb-4"></dl>
+
+      <label class="flex items-start gap-2.5 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-800 cursor-pointer select-none mb-5">
+        <input id="delete-confirm-checkbox" type="checkbox" class="mt-0.5 w-4 h-4 accent-red-600 rounded" />
+        <span class="font-medium">Saya memahami dan menyetujui bahwa data sertifikat di atas akan dihapus secara permanen dari database.</span>
+      </label>
+
+      <div class="flex items-center justify-end gap-2.5">
+        <button type="button" id="delete-modal-cancel" class="btn-outline-indigo rounded-full px-5 py-2.5 text-sm font-semibold">
+          Batal
+        </button>
+        <button
+          type="button"
+          id="delete-confirm-btn"
+          disabled
+          class="btn-danger-solid inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold"
+        >
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span id="delete-confirm-label">Hapus Permanen</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/admin-auth.js"></script>
+</body>
+</html>
